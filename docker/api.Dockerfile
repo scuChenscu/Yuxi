@@ -19,25 +19,31 @@ ENV TZ=Asia/Shanghai \
 RUN npm config set registry https://registry.npmmirror.com --global \
     && npm cache clean --force
 
-# 设置代理和时区，更换镜像源，安装系统依赖 - 合并为一个RUN减少层数
+# 设置时区、镜像源、apt 重试配置
 RUN set -ex \
-    # (A) 设置时区
     && ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone \
-    # (B) 替换清华源 (针对 Debian Bookworm 的新版格式)
-    && sed -i 's|deb.debian.org|mirrors.tuna.tsinghua.edu.cn|g' /etc/apt/sources.list.d/debian.sources \
-    && sed -i 's|security.debian.org/debian-security|mirrors.tuna.tsinghua.edu.cn/debian-security|g' /etc/apt/sources.list.d/debian.sources \
-    # (C) 安装必要的系统库
-    && apt-get update \
+    && sed -i 's|deb.debian.org|mirrors.aliyun.com|g' /etc/apt/sources.list.d/debian.sources \
+    && sed -i 's|security.debian.org/debian-security|mirrors.aliyun.com/debian-security|g' /etc/apt/sources.list.d/debian.sources \
+    && echo 'Acquire::Retries "10";' > /etc/apt/apt.conf.d/80-retries \
+    && echo 'Acquire::http::Timeout "120";' >> /etc/apt/apt.conf.d/80-retries \
+    && echo 'Acquire::https::Timeout "120";' >> /etc/apt/apt.conf.d/80-retries
+
+# 先装小包（成功率高，独立成层方便缓存）
+RUN apt-get update \
     && apt-get install -y --no-install-recommends --fix-missing \
         curl \
-        ffmpeg \
         git \
         libpq5 \
         libsm6 \
         libxext6 \
-    # (D) 清理垃圾，减小体积
-    && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
+
+# 再装 ffmpeg（依赖大、最容易断流，单独成层）
+# TODO: 网络不稳定时临时跳过，项目代码未直接调用 ffmpeg，纯文本/图片/文档场景不受影响
+# RUN apt-get update \
+#     && apt-get install -y --no-install-recommends --fix-missing ffmpeg \
+#     && apt-get clean \
+#     && rm -rf /var/lib/apt/lists/*
 
 # 复制项目配置文件
 COPY ../backend/pyproject.toml /app/pyproject.toml
@@ -49,6 +55,8 @@ COPY ../backend/package /app/package
 
 # 如果网络还是不好，可以在后面添加 --index-url https://pypi.tuna.tsinghua.edu.cn/simple
 RUN --mount=type=cache,target=/root/.cache/uv \
+    UV_HTTP_TIMEOUT=600 \
+    UV_CONCURRENT_DOWNLOADS=4 \
     uv sync --group test --no-dev --frozen
 
 # 激活虚拟环境并添加到PATH

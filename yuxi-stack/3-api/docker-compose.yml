@@ -1,0 +1,54 @@
+# 3-api （Yuxi 后端 · FastAPI + LangGraph + 内嵌 arq Worker）
+#
+# 前置：1-postgres 与 2-redis 已启动（同机/跨机均可）
+# 启动：docker compose up -d
+# 日志：docker compose logs -f api
+#
+# arq Worker 已嵌入 api 进程的 lifespan 协程，无需独立 worker 容器。
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: yuxi-api:${YUXI_VERSION:-0.7.0}
+    container_name: yuxi-api
+    working_dir: /app
+    volumes:
+      - ./server:/app/server
+      - ./package:/app/package
+      - ./test:/app/test
+      - ./scripts:/app/scripts
+      - ./data/saves:/app/saves
+      - ./data/models:/app/models
+      - ./.env:/app/.env
+      - nltk_data:/root/nltk_data
+    ports:
+      - "${API_PORT:-5050}:5050"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    env_file:
+      - .env
+    environment:
+      RUNNING_IN_DOCKER: "true"
+      YUXI_ENV: ${YUXI_ENV:-development}
+      # 基础设施连接（同机用 host.docker.internal；跨机改成 deps 主机 IP）
+      POSTGRES_URL: ${POSTGRES_URL:-postgresql+asyncpg://postgres:postgres@host.docker.internal:5432/yuxi}
+      REDIS_URL: ${REDIS_URL:-redis://host.docker.internal:6379/0}
+      EMBEDDING_TIMEOUT: ${EMBEDDING_TIMEOUT:-600}
+      LLM_TIMEOUT: ${LLM_TIMEOUT:-600}
+      RUN_CANCEL_KEY_TTL_SECONDS: ${RUN_CANCEL_KEY_TTL_SECONDS:-1800}
+      RUN_EVENTS_STREAM_TTL_SECONDS: ${RUN_EVENTS_STREAM_TTL_SECONDS:-7200}
+      NO_PROXY: localhost,127.0.0.1,host.docker.internal,api.siliconflow.cn
+      no_proxy: localhost,127.0.0.1,host.docker.internal,api.siliconflow.cn
+    command: uv run --no-sync --no-dev uvicorn server.main:app --host 0.0.0.0 --port 5050 --reload --reload-dir /app/server --reload-dir /app/package
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:5050/api/system/health || exit 1"]
+      interval: 30s
+      timeout: 15s
+      retries: 8
+      start_period: 180s
+
+volumes:
+  nltk_data:

@@ -1,0 +1,21 @@
+# 2-redis （Yuxi 基础设施 · Redis 7）
+#
+# 启动：docker compose up -d
+# 停止：docker compose down
+# 数据：./data/    （AOF 持久化）
+
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: yuxi-redis
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    command: redis-server --appendonly yes
+    volumes:
+      - ./data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped

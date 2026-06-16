@@ -1,0 +1,25 @@
+# 1-postgres （Yuxi 基础设施 · PostgreSQL 16）
+#
+# 启动：docker compose up -d
+# 停止：docker compose down
+# 数据：./data/    （首次启动会被 PG 初始化）
+
+services:
+  postgres:
+    image: postgres:16
+    container_name: yuxi-postgres
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER:-postgres}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-postgres}
+      - POSTGRES_DB=${POSTGRES_DB:-yuxi}
+      - TZ=${TZ:-Asia/Shanghai}
+    volumes:
+      - ./data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-yuxi} || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped

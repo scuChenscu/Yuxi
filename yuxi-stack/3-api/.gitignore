@@ -1,0 +1,11 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+
+# 敏感凭证（每台机器独立填写）
+package/yuxi/config/secrets.py
+
+# 数据卷（如本地有挂载临时使用）
+data/

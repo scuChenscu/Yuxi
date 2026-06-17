@@ -9,15 +9,14 @@
 from __future__ import annotations
 
 import json
-import os
 import time
 from dataclasses import dataclass, field
 from typing import Any
 
+from yuxi.config import runtime
 from yuxi.utils.logging_config import logger
 
 REDIS_CACHE_KEY = "yuxi:model_cache"
-_DEFAULT_REDIS_URL = "redis://redis:6379/0"
 _CACHE_TTL_SECONDS = 5
 
 
@@ -92,7 +91,7 @@ class ModelCache:
             try:
                 import redis
 
-                redis_url = os.getenv("REDIS_URL", _DEFAULT_REDIS_URL)
+                redis_url = runtime.REDIS_URL
                 self._redis = redis.from_url(redis_url, decode_responses=True)
             except Exception as e:
                 logger.warning(f"Redis client unavailable: {e}")

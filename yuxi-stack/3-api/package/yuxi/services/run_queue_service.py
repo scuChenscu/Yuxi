@@ -4,17 +4,17 @@ from __future__ import annotations
 
 import asyncio
 import json
-import os
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 
+from yuxi.config import runtime
 from yuxi.utils.logging_config import logger
 
-REDIS_URL = os.getenv("REDIS_URL", "redis://redis:6379/0")
-RUN_CANCEL_KEY_TTL_SECONDS = int(os.getenv("RUN_CANCEL_KEY_TTL_SECONDS", "1800"))
-RUN_EVENTS_STREAM_TTL_SECONDS = int(os.getenv("RUN_EVENTS_STREAM_TTL_SECONDS", "7200"))
-RUN_EVENTS_STREAM_MAXLEN = int(os.getenv("RUN_EVENTS_STREAM_MAXLEN", "0"))
-RUN_CANCEL_CHANNEL = os.getenv("RUN_CANCEL_CHANNEL", "run:cancel:ch")
+REDIS_URL = runtime.REDIS_URL
+RUN_CANCEL_KEY_TTL_SECONDS = runtime.RUN_CANCEL_KEY_TTL_SECONDS
+RUN_EVENTS_STREAM_TTL_SECONDS = runtime.RUN_EVENTS_STREAM_TTL_SECONDS
+RUN_EVENTS_STREAM_MAXLEN = runtime.RUN_EVENTS_STREAM_MAXLEN
+RUN_CANCEL_CHANNEL = runtime.RUN_CANCEL_CHANNEL
 
 _redis_client = None
 _arq_pool = None

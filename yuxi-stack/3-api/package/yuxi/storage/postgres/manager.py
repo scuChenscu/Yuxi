@@ -1,12 +1,12 @@
 """PostgreSQL 数据库管理器 - 支持知识库和业务数据"""
 
 import json
-import os
 from contextlib import asynccontextmanager
 
 from psycopg_pool import AsyncConnectionPool
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from yuxi.config import runtime
 from yuxi.storage.postgres.models_business import Base as BusinessBase
 from yuxi.utils import logger
 from yuxi.utils.singleton import SingletonMeta
@@ -14,9 +14,6 @@ from yuxi.utils.singleton import SingletonMeta
 
 class PostgresManager(metaclass=SingletonMeta):
     """PostgreSQL 数据库管理器 - 支持知识库和业务数据"""
-
-    # 知识库 PostgreSQL URL 环境变量名
-    KB_DATABASE_URL_ENV = "POSTGRES_URL"
 
     def __init__(self):
         self.async_engine = None
@@ -29,12 +26,9 @@ class PostgresManager(metaclass=SingletonMeta):
         if self._initialized:
             return
 
-        db_url = os.getenv(self.KB_DATABASE_URL_ENV)
+        db_url = runtime.POSTGRES_URL
         if not db_url:
-            logger.error(
-                f"环境变量 {self.KB_DATABASE_URL_ENV} 未设置，"
-                "请在 docker-compose.yml 或 .env 中配置 PostgreSQL 连接字符串"
-            )
+            logger.error("runtime.POSTGRES_URL 未配置，请在 yuxi/config/runtime.py 中设置")
             return
 
         try:

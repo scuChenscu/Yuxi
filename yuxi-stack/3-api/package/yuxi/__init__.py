@@ -1,10 +1,6 @@
-from dotenv import load_dotenv
+from concurrent.futures import ThreadPoolExecutor
 
-load_dotenv(".env", override=True)
-
-from concurrent.futures import ThreadPoolExecutor  # noqa: E402
-
-from yuxi.config import config as config  # noqa: E402
+from yuxi.config import config as config
 
 try:
     from importlib.metadata import version
@@ -13,7 +9,7 @@ try:
 except Exception:
     __version__ = "unknown"
 
-executor = ThreadPoolExecutor()  # noqa: E402
+executor = ThreadPoolExecutor()
 
 
 def get_version():

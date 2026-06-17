@@ -15,6 +15,7 @@ from langgraph.types import Command
 
 from yuxi import config as sys_config
 from yuxi.agents.context import DEFAULT_MAX_EXECUTION_STEPS, BaseContext, resolve_agent_resource_options
+from yuxi.config import runtime
 from yuxi.storage.postgres.manager import pg_manager
 from yuxi.utils import logger
 from yuxi.utils.subagent_thread_utils import make_child_thread_id
@@ -384,9 +385,9 @@ class BaseAgent:
         return self.checkpointer
 
     async def _create_postgres_checkpointer(self):
-        postgres_url = os.getenv("POSTGRES_URL")
+        postgres_url = runtime.POSTGRES_URL
         if not postgres_url:
-            logger.warning("POSTGRES_URL 未配置，无法启用 postgres checkpointer，回退 sqlite")
+            logger.warning("runtime.POSTGRES_URL 未配置，无法启用 postgres checkpointer，回退 sqlite")
             return None
 
         try:

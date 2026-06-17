@@ -1,8 +1,8 @@
 import hashlib
-import os
 import time
 import uuid
 
+from yuxi.config import runtime
 from yuxi.utils.logging_config import logger
 
 
@@ -57,7 +57,7 @@ def get_docker_safe_url(base_url):
     if not base_url:
         return base_url
 
-    if os.getenv("RUNNING_IN_DOCKER") == "true":
+    if runtime.RUNNING_IN_DOCKER:
         # 替换所有可能的本地地址形式
         base_url = base_url.replace("http://localhost", "http://host.docker.internal")
         base_url = base_url.replace("http://127.0.0.1", "http://host.docker.internal")

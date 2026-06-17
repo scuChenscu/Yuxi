@@ -227,4 +227,14 @@ BUILTIN_PROVIDERS: list[dict[str, Any]] = [
         "embedding_models_endpoint": "https://api.siliconflow.com/v1/models?sub_type=embedding",
         "rerank_models_endpoint": "https://api.siliconflow.com/v1/models?sub_type=reranker",
     },
+    {
+        "provider_id": "internal",
+        "display_name": "内网大模型",
+        "base_url": "http://YOUR_INTERNAL_LLM_HOST/v1",
+        "api_key_env": "INTERNAL_LLM_API_KEY",
+        "capabilities": ["chat"],
+        "enabled_models": [
+            {"id": "qwen-max", "type": "chat", "display_name": "Qwen Max"},
+        ],
+    },
 ]
